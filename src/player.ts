@@ -22,11 +22,11 @@ export function play(soundPath: string, volume: number): void {
   }
 
   if (process.platform === 'win32') {
-    spawn(
-      'powershell',
-      ['-c', `(New-Object Media.SoundPlayer '${soundPath}').PlaySync()`],
-      { detached: true, stdio: 'ignore' }
-    ).unref();
+    // Windows: a detached powershell gets no console and exits at once without playing,
+    // and a non-detached one dies with this process. So a detached node waits on a hidden powershell.
+    const args = ['-c', `(New-Object Media.SoundPlayer '${soundPath}').PlaySync()`];
+    const script = `require('child_process').spawn('powershell', ${JSON.stringify(args)}, { stdio: 'ignore', windowsHide: true })`;
+    spawn(process.execPath, ['-e', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     return;
   }
 }
